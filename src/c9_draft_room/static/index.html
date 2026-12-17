@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C9 Draft Room | Fearless Draft & Scouting</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="mark">C9</div>
+    <div>
+      <div class="title">DRAFT ROOM</div>
+      <div class="subtitle">Fearless Draft organizer &amp; opponent scouting</div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-view="scouting" class="active">Scouting</button>
+    <button data-view="howtowin">How to Win</button>
+    <button data-view="draft">Fearless Draft</button>
+    <button data-view="meta">Meta Explorer</button>
+    <button data-view="method">Method &amp; Data</button>
+  </nav>
+  <div class="mode" id="mode"><span class="dot"></span><span id="modeText">Loading…</span></div>
+</header>
+
+<main>
+  <!-- SCOUTING -->
+  <section class="view active" id="view-scouting">
+    <div class="toolbar">
+      <label>Team <select id="sc-team"></select></label>
+      <div class="seg" id="sc-side"><button data-v="all" class="on">All sides</button><button data-v="blue">Blue</button><button data-v="red">Red</button></div>
+      <label>Game <select id="sc-game"></select></label>
+      <label>Tournament <select id="sc-tour"></select></label>
+      <label>Patch <select id="sc-patch"></select></label>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="sc-md">Export .md</button>
+      <button class="btn ghost" id="sc-json">Export .json</button>
+    </div>
+    <div class="kpis" id="sc-kpis"></div>
+    <div class="grid3" id="sc-grid"></div>
+  </section>
+
+  <!-- HOW TO WIN -->
+  <section class="view" id="view-howtowin">
+    <div class="toolbar">
+      <label>Our team <select id="hw-team"></select></label>
+      <span class="vs">vs</span>
+      <label>Opponent <select id="hw-opp"></select></label>
+      <label>Tournament <select id="hw-tour"></select></label>
+      <label>Patch <select id="hw-patch"></select></label>
+      <div class="spacer"></div>
+      <button class="btn" id="hw-draft">Open in Draft Simulator →</button>
+      <button class="btn ghost" id="hw-md">Export brief .md</button>
+    </div>
+    <div id="hw-head" class="matchhead"></div>
+    <div class="cards" id="hw-cards"></div>
+  </section>
+
+  <!-- DRAFT -->
+  <section class="view" id="view-draft">
+    <div class="toolbar">
+      <label><span class="sidechip blue">BLUE</span> <select id="dr-blue"></select></label>
+      <label><span class="sidechip red">RED</span> <select id="dr-red"></select></label>
+      <div class="seg" id="dr-bo"><button data-v="1">Bo1</button><button data-v="3" class="on">Bo3</button><button data-v="5">Bo5</button></div>
+      <div class="seg" id="dr-mode"><button data-v="hard" class="on" title="Champions picked by either team in earlier games are locked for everyone">Hard Fearless</button><button data-v="soft" title="A team cannot re-pick its own earlier picks">Soft Fearless</button><button data-v="off">Standard</button></div>
+      <div class="spacer"></div>
+      <button class="btn" id="dr-auto">Auto-Step</button>
+      <button class="btn ghost" id="dr-autogame">Auto-Draft Game</button>
+      <button class="btn ghost" id="dr-undo">Undo</button>
+      <button class="btn ghost" id="dr-reset">Reset Game</button>
+      <button class="btn ghost" id="dr-resetseries">Reset Series</button>
+    </div>
+    <div class="seriesbar" id="dr-series"></div>
+    <div class="board">
+      <div class="teamcol blue" id="dr-bluecol"></div>
+      <div class="centre">
+        <div class="stepbanner" id="dr-step"></div>
+        <div class="poolbar">
+          <input id="dr-search" placeholder="Search champion…" autocomplete="off">
+          <label class="chk"><input type="checkbox" id="dr-hidelocked"> hide unavailable</label>
+          <span class="legend"><span class="lk"></span>Fearless-locked <span class="us"></span>used this game</span>
+        </div>
+        <div class="pool" id="dr-pool"></div>
+      </div>
+      <div class="teamcol red" id="dr-redcol"></div>
+      <aside class="coach">
+        <div class="panel">
+          <div class="panel-h">Draft Edge <span class="muted small">explainable win estimate</span></div>
+          <div id="dr-edge"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-h">Coach Assistant <span class="muted small" id="dr-recfor"></span></div>
+          <div id="dr-recs"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- META -->
+  <section class="view" id="view-meta">
+    <div class="toolbar">
+      <label>Game <select id="mt-game"></select></label>
+      <label>Tournament <select id="mt-tour"></select></label>
+      <label>Patch <select id="mt-patch"></select></label>
+      <label>Min n for WR <select id="mt-min"><option>5</option><option selected>10</option><option>20</option><option>40</option></select></label>
+      <input id="mt-search" placeholder="Filter champions…">
+      <div class="spacer"></div>
+      <span class="muted small" id="mt-count"></span>
+    </div>
+    <div class="metawrap">
+      <div class="tablewrap"><table class="meta" id="mt-table"></table></div>
+      <div class="panel pairs" id="mt-pairs"><div class="muted">Click a champion to see its best synergies and matchups.</div></div>
+    </div>
+  </section>
+
+  <!-- METHOD -->
+  <section class="view" id="view-method">
+    <div class="grid2" id="md-body"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<footer>C9 Draft Room · MIT-licensed code · Match data provided by GRID (licensed for the Sky's The Limit hackathon, loaded locally, never redistributed) · League of Legends is a trademark of Riot Games, Inc.; not endorsed by Riot Games.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
