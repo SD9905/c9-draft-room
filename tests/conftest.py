@@ -29,13 +29,13 @@ def _g(sid, num, blue, red, bp, rp, winner, bb=None, rb=None, date="2025-01-01")
 @pytest.fixture()
 def tiny():
     """Hand-made 4-game dataset with known answers."""
-    A = ["Aatrox", "Vi", "Azir", "Kalista", "Rell"]
-    B = ["Gnar", "Sejuani", "Orianna", "Varus", "Nautilus"]
-    C = ["Jax", "Skarner", "Yone", "Ezreal", "Leona"]
+    comp_a = ["Aatrox", "Vi", "Azir", "Kalista", "Rell"]
+    comp_b = ["Gnar", "Sejuani", "Orianna", "Varus", "Nautilus"]
+    comp_c = ["Jax", "Skarner", "Yone", "Ezreal", "Leona"]
     games = [
-        _g("s1", 1, "Alpha", "Beta", A, B, "blue", ["Corki", "Ashe", "Jayce"], ["Rumble", "Ahri", "Taliyah"], "2025-01-01"),
-        _g("s1", 2, "Beta", "Alpha", B[:], C, "red", ["Corki"], ["Rumble"], "2025-01-01"),
-        _g("s2", 1, "Alpha", "Gamma", A, C, "red", ["Corki"], [], "2025-01-02"),
-        _g("s3", 1, "Gamma", "Alpha", B, A, "red", [], ["Ashe"], "2025-01-03"),
+        _g("s1", 1, "Alpha", "Beta", comp_a, comp_b, "blue", ["Corki", "Ashe", "Jayce"], ["Rumble", "Ahri", "Taliyah"], "2025-01-01"),
+        _g("s1", 2, "Beta", "Alpha", comp_b[:], comp_c, "red", ["Corki"], ["Rumble"], "2025-01-01"),
+        _g("s2", 1, "Alpha", "Gamma", comp_a, comp_c, "red", ["Corki"], [], "2025-01-02"),
+        _g("s3", 1, "Gamma", "Alpha", comp_b, comp_a, "red", [], ["Ashe"], "2025-01-03"),
     ]
     return Analytics(games, source="demo")

@@ -50,7 +50,7 @@ def test_matchup_and_pairs(client, demo):
     assert client.get("/api/pairs?champion=Nope").status_code == 404
 
 
-def test_draft_state_flow(client, demo):
+def test_draft_state_flow(client):
     body = {"best_of": 3, "mode": "hard", "games": [{"blue": "Cloud9 Kia", "red": "Iron Lynx", "actions": []}]}
     st = client.post("/api/draft/state", json=body).json()
     assert st["step"]["label"] == "B1 ban" and st["step"]["team"] == "Cloud9 Kia"

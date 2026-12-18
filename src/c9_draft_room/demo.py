@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 import random
 
-from .draft import DRAFT_SEQUENCE, FearlessSeries, other
+from .draft import FearlessSeries, other
 
 ROLES = {
     "top": ["Aatrox", "K'Sante", "Rumble", "Jax", "Gnar", "Renekton", "Ambessa", "Jayce", "Gragas", "Sion", "Ornn", "Camille"],

@@ -125,7 +125,7 @@ async function loadScouting() {
 }
 
 function exportBrief(fmt, fromScouting) {
-  let team, opp, extra = {};
+  let team, opp, extra;
   if (fromScouting) {
     opp = $("#sc-team").value; team = S.meta.default_team;
     if (opp === team) { opp = S.meta.default_opponent; }

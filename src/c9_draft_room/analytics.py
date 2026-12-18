@@ -9,7 +9,7 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from typing import Iterable
 
-from .draft import DRAFT_SEQUENCE, FearlessSeries, other
+from .draft import FearlessSeries, other
 
 MIN_CHAMP_N = 10       # champion-level win rates below this are flagged low-sample
 MIN_PAIR_N = 8         # synergy / counter pairs below this are not ranked
@@ -312,7 +312,7 @@ class Analytics:
     # ---------- champion meta
     def champion_meta(self, games: list[dict] | None = None, min_n: int = MIN_CHAMP_N) -> dict:
         games = self.games if games is None else games
-        N = len(games)
+        total_games = len(games)
         rec = defaultdict(lambda: {"picks": 0, "wins": 0, "bans": 0, "blue_picks": 0, "blue_wins": 0,
                                    "red_picks": 0, "red_wins": 0, "g1_picks": 0, "late_picks": 0})
         for g in games:
@@ -328,14 +328,14 @@ class Analytics:
                 for c in g[side]["bans"]:
                     rec[c]["bans"] += 1
         g1 = sum(1 for g in games if g["game_number"] == 1)
-        late = N - g1
+        late = total_games - g1
         rows = []
         for c, r in rec.items():
             rows.append({
                 "champion": c, "picks": r["picks"], "bans": r["bans"],
-                "presence": round((r["picks"] + r["bans"]) / N, 4) if N else None,
-                "pick_rate": round(r["picks"] / N, 4) if N else None,
-                "ban_rate": round(r["bans"] / N, 4) if N else None,
+                "presence": round((r["picks"] + r["bans"]) / total_games, 4) if total_games else None,
+                "pick_rate": round(r["picks"] / total_games, 4) if total_games else None,
+                "ban_rate": round(r["bans"] / total_games, 4) if total_games else None,
                 "win_rate": rate(r["wins"], r["picks"], min_n),
                 "blue": rate(r["blue_wins"], r["blue_picks"], min_n),
                 "red": rate(r["red_wins"], r["red_picks"], min_n),
@@ -344,7 +344,7 @@ class Analytics:
                 "late_pick_rate": round(r["late_picks"] / late, 4) if late else None,
             })
         rows.sort(key=lambda x: (-(x["presence"] or 0), x["champion"]))
-        return {"games": N, "min_n": min_n, "champions": rows}
+        return {"games": total_games, "min_n": min_n, "champions": rows}
 
     def pairs(self, champion: str | None = None, games: list[dict] | None = None, min_n: int = MIN_PAIR_N,
               top: int = 10) -> dict:
@@ -433,10 +433,10 @@ class Analytics:
 
         def ranked(counter: Counter, denom: int, winsc: Counter | None = None, k: int = 12) -> list[dict]:
             out = []
-            for c, v in counter.most_common(k):
-                row = {"champion": c, "n": v, "share": round(v / denom, 4) if denom else None}
+            for champ, v in counter.most_common(k):
+                row = {"champion": champ, "n": v, "share": round(v / denom, 4) if denom else None}
                 if winsc is not None:
-                    row["win_rate"] = rate(winsc[c], v, MIN_TEAM_CHAMP_N)
+                    row["win_rate"] = rate(winsc[champ], v, MIN_TEAM_CHAMP_N)
                 out.append(row)
             return out
 
@@ -491,16 +491,16 @@ class Analytics:
     # ---------- coach cards
     def coach_cards(self, team: str, opponent: str, tournament: str | None = None,
                     patch: str | None = None) -> dict:
-        T = self.team_report(team, tournament=tournament, patch=patch)
-        O = self.team_report(opponent, tournament=tournament, patch=patch)
+        team_rep = self.team_report(team, tournament=tournament, patch=patch)
+        opp_rep = self.team_report(opponent, tournament=tournament, patch=patch)
         h2h = self.head_to_head(team, opponent, tournament=tournament, patch=patch)
         cards = []
-        o_n = O["games"]
-        t_picks = {r["champion"]: r for r in T["top_picks"]}
+        o_n = opp_rep["games"]
+        t_picks = {r["champion"]: r for r in team_rep["top_picks"]}
 
         # 1. Target bans
         cand = []
-        for r in O["top_picks"]:
+        for r in opp_rep["top_picks"]:
             wr = r["win_rate"]
             score = r["n"] / max(o_n, 1) * (0.5 + shrink(wr["wins"], wr["n"], 0.5, 4))
             cand.append((score, r))
@@ -531,10 +531,10 @@ class Analytics:
         def sw(rep, s):
             r = rep["by_side"][s]
             return shrink(r["wins"], r["n"], rep["record"]["rate"] or 0.5, 6), r
-        tb, tb_r = sw(T, "blue")
-        tr, tr_r = sw(T, "red")
-        ob, ob_r = sw(O, "blue")
-        orr, or_r = sw(O, "red")
+        tb, tb_r = sw(team_rep, "blue")
+        tr, tr_r = sw(team_rep, "red")
+        ob, ob_r = sw(opp_rep, "blue")
+        orr, or_r = sw(opp_rep, "red")
         blue_edge = (tb - orr)
         red_edge = (tr - ob)
         pick = "blue" if blue_edge >= red_edge else "red"
@@ -548,11 +548,11 @@ class Analytics:
                            "n": ob_r["n"] + or_r["n"]},
                           {"text": f"Shrunk edge if {team} is Blue: {100 * blue_edge:+.1f} pts; if Red: {100 * red_edge:+.1f} pts. "
                                    f"League-wide Blue side: {frac(gb['wins'], gb['n'])}.", "n": gb["n"]},
-                      ], "n": T["games"] + o_n})
+                      ], "n": team_rep["games"] + o_n})
 
         # 3. Fearless fatigue / pool depth
-        og1, ogl = O["game1_vs_late"]["game1"], O["game1_vs_late"]["games_2_plus"]
-        tg1, tgl = T["game1_vs_late"]["game1"], T["game1_vs_late"]["games_2_plus"]
+        og1, ogl = opp_rep["game1_vs_late"]["game1"], opp_rep["game1_vs_late"]["games_2_plus"]
+        tg1, tgl = team_rep["game1_vs_late"]["game1"], team_rep["game1_vs_late"]["games_2_plus"]
         drop = (og1["rate"] or 0) - (ogl["rate"] or 0)
         head = ("Drag the series long: their win rate falls after Game 1" if drop > 0.05 else
                 "They hold up in later games; win Game 1 drafts" if drop < -0.05 else
@@ -564,43 +564,43 @@ class Analytics:
                            "n": og1["n"] + ogl["n"]},
                           {"text": f"{team} Game 1: {frac(tg1['wins'], tg1['n'])}; Games 2+: {frac(tgl['wins'], tgl['n'])}.",
                            "n": tg1["n"] + tgl["n"]},
-                          {"text": f"{opponent} pool: {O['pool']['unique_champions']} champions, {O['pool']['comfort_pool']} played 3+ times; "
-                                   f"top-5 picks = {pct(O['pool']['top5_share'])} of all {O['pool']['total_picks']} picks.",
-                           "n": O["pool"]["total_picks"]},
-                          {"text": f"{team} pool: {T['pool']['unique_champions']} champions, {T['pool']['comfort_pool']} played 3+ times; "
-                                   f"top-5 = {pct(T['pool']['top5_share'])}.", "n": T["pool"]["total_picks"]},
+                          {"text": f"{opponent} pool: {opp_rep['pool']['unique_champions']} champions, {opp_rep['pool']['comfort_pool']} played 3+ times; "
+                                   f"top-5 picks = {pct(opp_rep['pool']['top5_share'])} of all {opp_rep['pool']['total_picks']} picks.",
+                           "n": opp_rep["pool"]["total_picks"]},
+                          {"text": f"{team} pool: {team_rep['pool']['unique_champions']} champions, {team_rep['pool']['comfort_pool']} played 3+ times; "
+                                   f"top-5 = {pct(team_rep['pool']['top5_share'])}.", "n": team_rep["pool"]["total_picks"]},
                       ], "n": o_n})
 
         # 3b. How their draft shifts in deep Fearless games (Game 3-5)
-        D = self.team_report(opponent, game="3+", tournament=tournament, patch=patch)
+        deep_rep = self.team_report(opponent, game="3+", tournament=tournament, patch=patch)
         g1 = self.team_report(opponent, game="1", tournament=tournament, patch=patch)
         g1_top = {r["champion"] for r in g1["top_picks"][:8]}
-        deep_new = [r for r in D["top_picks"] if r["champion"] not in g1_top][:3]
+        deep_new = [r for r in deep_rep["top_picks"] if r["champion"] not in g1_top][:3]
         ev = []
-        if D["games"]:
-            dr = D["record"]
+        if deep_rep["games"]:
+            dr = deep_rep["record"]
             ev.append({"text": f"{opponent} in Games 3-5: {frac(dr['wins'], dr['n'])} vs Game 1 {frac(g1['record']['wins'], g1['record']['n'])}.",
-                       "n": D["games"] + g1["games"], "low_sample": D["games"] < 5})
+                       "n": deep_rep["games"] + g1["games"], "low_sample": deep_rep["games"] < 5})
             ev.append({"text": "Game 1 staples (locked later by Fearless): " +
                                ", ".join(f"{r['champion']} {r['n']}/{g1['games']}" for r in g1["top_picks"][:3]) + ".",
                        "n": g1["games"]})
             if deep_new:
                 ev.append({"text": "Deep-game fallbacks they reach for: " +
-                                   ", ".join(f"{r['champion']} {r['n']}/{D['games']}" for r in deep_new) + ".",
-                           "n": D["games"], "low_sample": D["games"] < 5})
-            if D["bans_by_team"]:
+                                   ", ".join(f"{r['champion']} {r['n']}/{deep_rep['games']}" for r in deep_new) + ".",
+                           "n": deep_rep["games"], "low_sample": deep_rep["games"] < 5})
+            if deep_rep["bans_by_team"]:
                 ev.append({"text": "Their deep-game ban focus: " +
-                                   ", ".join(f"{r['champion']} {r['n']}/{D['games']}" for r in D["bans_by_team"][:3]) + ".",
-                           "n": D["games"]})
+                                   ", ".join(f"{r['champion']} {r['n']}/{deep_rep['games']}" for r in deep_rep["bans_by_team"][:3]) + ".",
+                           "n": deep_rep["games"]})
         cards.append({"id": "fearless-shift", "category": "Fearless", "title": "How their draft shifts in Games 3-5",
                       "headline": (f"Prepare answers to {deep_new[0]['champion']} for Games 3-5" if deep_new
-                                   else "Not enough deep-series games") if D["games"] else "No Game 3-5 data",
+                                   else "Not enough deep-series games") if deep_rep["games"] else "No Game 3-5 data",
                       "evidence": ev or [{"text": "No Game 3-5 games in this sample.", "n": 0, "low_sample": True}],
-                      "n": D["games"]})
+                      "n": deep_rep["games"]})
 
         # 4. Deny / steal comfort
         steal = []
-        for r in O["top_picks"]:
+        for r in opp_rep["top_picks"]:
             mine = t_picks.get(r["champion"])
             if mine and mine["n"] >= 2:
                 steal.append((r["n"] + mine["n"], r, mine))
@@ -609,37 +609,37 @@ class Analytics:
                        f"{team} {frac(m['win_rate']['wins'], m['n'])} on it.",
                "n": r["n"] + m["n"], "low_sample": m["n"] < MIN_TEAM_CHAMP_N, "champion": r["champion"]}
               for _, r, m in steal[:3]]
-        if O["first_picks_blue_b1"]:
-            fp = O["first_picks_blue_b1"][0]
-            ev.append({"text": f"Their favourite B1 is {fp['champion']} ({fp['n']}/{O['b1_n']} Blue games). "
-                               f"On Red, deny it with a ban or plan the answer.", "n": O["b1_n"]})
+        if opp_rep["first_picks_blue_b1"]:
+            fp = opp_rep["first_picks_blue_b1"][0]
+            ev.append({"text": f"Their favourite B1 is {fp['champion']} ({fp['n']}/{opp_rep['b1_n']} Blue games). "
+                               f"On Red, deny it with a ban or plan the answer.", "n": opp_rep["b1_n"]})
         cards.append({"id": "steal", "category": "Picks", "title": "Comfort picks to deny or steal",
                       "headline": ("First-pick " + steal[0][1]["champion"]) if steal else "Deny their B1 priority",
                       "evidence": ev, "n": o_n})
 
         # 5. Counter-pick watch
         ev = []
-        for r in O["counter_picks_red_r5"][:3]:
-            ev.append({"text": f"{opponent} last-picked (R5) {r['champion']} in {r['n']}/{O['r5_n']} Red games.",
-                       "n": O["r5_n"], "champion": r["champion"]})
-        for r in O["red_first_rotation_r1_r2"][:2]:
-            ev.append({"text": f"Red first rotation (R1/R2) favourite: {r['champion']} ({r['n']}/{O['r5_n']}).",
-                       "n": O["r5_n"]})
+        for r in opp_rep["counter_picks_red_r5"][:3]:
+            ev.append({"text": f"{opponent} last-picked (R5) {r['champion']} in {r['n']}/{opp_rep['r5_n']} Red games.",
+                       "n": opp_rep["r5_n"], "champion": r["champion"]})
+        for r in opp_rep["red_first_rotation_r1_r2"][:2]:
+            ev.append({"text": f"Red first rotation (R1/R2) favourite: {r['champion']} ({r['n']}/{opp_rep['r5_n']}).",
+                       "n": opp_rep["r5_n"]})
         cards.append({"id": "counter", "category": "Picks", "title": "Counter-pick (R5) watch",
                       "headline": "Hide your solo-lane counters until B4/B5" if ev else "Not enough Red-side data",
-                      "evidence": ev, "n": O["r5_n"]})
+                      "evidence": ev, "n": opp_rep["r5_n"]})
 
         # 6. Expected bans vs us
-        ev = [{"text": f"{r['champion']} is banned against {team} in {r['n']}/{T['games']} games ({pct(r['share'])}).",
-               "n": T["games"], "champion": r["champion"]} for r in T["bans_against"][:3]]
+        ev = [{"text": f"{r['champion']} is banned against {team} in {r['n']}/{team_rep['games']} games ({pct(r['share'])}).",
+               "n": team_rep["games"], "champion": r["champion"]} for r in team_rep["bans_against"][:3]]
         ev += [{"text": f"{opponent}'s own phase-1 ban priority: {r['champion']} ({r['n']}/{o_n}).", "n": o_n}
-               for r in O["ban_phase1_priorities"][:2]]
+               for r in opp_rep["ban_phase1_priorities"][:2]]
         cards.append({"id": "expected-bans", "category": "Bans", "title": f"Bans to expect from {opponent}",
-                      "headline": "Prepare backups for " + ", ".join(r["champion"] for r in T["bans_against"][:2])
-                      if T["bans_against"] else "No ban data", "evidence": ev, "n": T["games"]})
+                      "headline": "Prepare backups for " + ", ".join(r["champion"] for r in team_rep["bans_against"][:2])
+                      if team_rep["bans_against"] else "No ban data", "evidence": ev, "n": team_rep["games"]})
 
         # 7. Player pool pressure
-        shallow = sorted((p for p in O["players"] if p["games"] >= 5),
+        shallow = sorted((p for p in opp_rep["players"] if p["games"] >= 5),
                          key=lambda p: p["unique"] / p["games"])[:2]
         ev = []
         for p in shallow:
@@ -659,8 +659,8 @@ class Analytics:
                                             + (" (small sample, treat as context only)." if hr["n"] < 5 else "."),
                                     "n": h2h["games"], "low_sample": hr["n"] < 5}], "n": h2h["games"]})
         return {"team": team, "opponent": opponent, "cards": cards, "head_to_head": h2h,
-                "team_summary": {"games": T["games"], "record": T["record"], "by_side": T["by_side"]},
-                "opponent_summary": {"games": O["games"], "record": O["record"], "by_side": O["by_side"]}}
+                "team_summary": {"games": team_rep["games"], "record": team_rep["record"], "by_side": team_rep["by_side"]},
+                "opponent_summary": {"games": opp_rep["games"], "record": opp_rep["record"], "by_side": opp_rep["by_side"]}}
 
     # ---------- live draft assistant
     def _pick_value(self, team: str, opponent: str, c: str, allies: list[str], enemies: list[str],
@@ -731,8 +731,8 @@ class Analytics:
                     if r["key"] == "deny":
                         r["label"] = r["label"].replace("Denies", "Protects")
             recs.append({"champion": c, "score": round(score, 4), "edge_points": round(25 * score, 1),
-                         "reasons": sorted(reasons, key=lambda r: -abs(r["value"]))[:4]})
-        recs.sort(key=lambda r: -r["score"])
+                         "reasons": sorted(reasons, key=lambda item: -abs(item["value"]))[:4]})
+        recs.sort(key=lambda item: -item["score"])
         return {"step": step, "team": team, "opponent": opponent, "recommendations": recs[:top],
                 "explain": ("Ban value = how much this champion would be worth to " + opponent +
                             " (their comfort, meta win rate, synergy with their picks, matchups vs yours)")

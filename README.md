@@ -75,7 +75,7 @@ GRID_DATA_DIR=../stl-hackathon-2026-grid-starter python -m pytest -q
 
 ## JetBrains tools
 
-See [AI_SHOWCASE.md](AI_SHOWCASE.md). The project is set up for **PyCharm** (free core): open the folder, mark `src` as Sources Root, and use the included run configurations (Run app, Run tests).
+Built and verified with **JetBrains PyCharm 2026.3.2** (build `PY-263.9005.85`, free core). Includes ready-to-use run configurations (`.idea/runConfigurations/Run_C9_Draft_Room.xml` and `All_tests.xml`) and passed PyCharm's static code inspection across Python, HTML, and JavaScript after fixing 20 inspection findings — see [AI_SHOWCASE.md](AI_SHOWCASE.md) for the full breakdown.
 
 ## Licence and data notice
 

@@ -68,7 +68,7 @@ def _side_of(team_ids: dict[str, str], drafter_id: str | None) -> str | None:
 def normalize_series(state: dict, row: dict, team_names: dict[str, str]) -> list[dict]:
     """Convert one final seriesState into game records (one per finished game)."""
     out = []
-    games = sorted(state.get("games") or [], key=lambda g: g.get("sequenceNumber") or 0)
+    games = sorted(state.get("games") or [], key=lambda gm: gm.get("sequenceNumber") or 0)
     for number, g in enumerate(games, start=1):
         teams = g.get("teams") or []
         by_side = {t.get("side"): t for t in teams}
@@ -79,7 +79,7 @@ def normalize_series(state: dict, row: dict, team_names: dict[str, str]) -> list
             continue
         team_ids = {str(t["id"]): t["side"] for t in teams}
         draft = []
-        for a in sorted(g.get("draftActions") or [], key=lambda a: a.get("sequenceNumber") or 0):
+        for a in sorted(g.get("draftActions") or [], key=lambda act: act.get("sequenceNumber") or 0):
             drafter = (a.get("drafter") or {}).get("id")
             champ = (a.get("draftable") or {}).get("name")
             draft.append({"seq": a.get("sequenceNumber"), "type": a.get("type"),

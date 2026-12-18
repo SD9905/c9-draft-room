@@ -1,6 +1,6 @@
 import math
 
-from c9_draft_room.analytics import Analytics, shrink, wilson, rate, game_matches
+from c9_draft_room.analytics import shrink, wilson, rate, game_matches
 from c9_draft_room.draft import FearlessSeries
 
 

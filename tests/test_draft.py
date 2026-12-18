@@ -119,7 +119,7 @@ def test_series_flow_and_limits():
     i = fill(s)
     s.set_winner("blue")
     s.next_game()
-    i = fill(s, i)
+    fill(s, i)
     s.set_winner("blue")
     assert s.is_decided() and s.score() == {"A": 2, "B": 0}
     with pytest.raises(DraftError):
